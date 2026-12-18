@@ -1,0 +1,9 @@
+node_modules/
+checks/
+.codex-attachments/
+*.zip
+/ger.html
+/exhibition.html
+/assembly.html
+/geometry.html
+/assets/ger.glb

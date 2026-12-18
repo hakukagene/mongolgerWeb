@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf8f1"><title>Монгол гэр · Нүүдлийн музей</title>
+<meta name="description" content="Таван ханатай монгол гэрийг 360° эргүүлж, бүтэц, тавилга, гэр барих дарааллыг интерактив үзмэрээр судлаарай.">
+<link rel="icon" type="image/svg+xml" href="./ger.svg">
+<link rel="preload" href="./gallery/0.webp" as="image">
+  <script type="module" crossorigin src="./assets/index-DMsaV0SU.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DUAkZPlC.css">
+</head>
+<body>
+<header>
+<div class="wrap bar">
+<a class="brand" href="#exhibit"><img src="./ger.svg" alt="" width="48" height="39">Нүүдлийн музей</a>
+<nav id="nav"><a href="#exhibit" aria-current="page">3D үзмэр</a><a href="#library">Мэдлэгийн сан</a><a href="#quiz">Шалгалт</a><button id="helpMobile">Заавар</button></nav>
+<div class="actions">
+<button id="help" title="Заавар" aria-label="Заавар"><i data-icon="CircleHelp"></i><span>Заавар</span></button>
+<button id="pieces" class="pill dark" aria-haspopup="dialog"><i data-icon="Layers"></i>Эд ангиуд</button>
+<button id="menu" class="round" aria-label="Цэс" aria-expanded="false" aria-controls="nav"><i data-icon="Menu"></i></button>
+</div>
+</div>
+</header>
+<main>
+<section id="exhibit" aria-label="3D үзмэр">
+<div class="hero" id="hero">
+<div class="scenery" aria-hidden="true"></div>
+<div class="wrap mainstage">
+<div class="intro">
+<div class="eyebrow"><span class="ornament"></span>Интерактив үзмэр</div>
+<h1>Монгол гэр</h1>
+<p>Таван ханатай монгол гэрийн бүтэц, ур хийц, дотоод орон зайг 360° эргүүлэн судлаарай.</p>
+<div class="ctas">
+<button class="pill primary" id="enter"><i data-icon="DoorOpen"></i>Дотор орох</button>
+<button class="playlink" id="start"><span><i data-icon="Play"></i></span>Угсралт үзэх</button>
+</div>
+</div>
+<div id="stage" aria-label="Монгол гэрийн загвар">
+<div id="viewport">
+<div id="canvas"></div>
+<div id="loading" role="status"><img src="./gallery/0.webp" alt=""><span id="loadText">Загвар ачаалж байна…</span></div>
+<div id="pins"></div>
+<div class="topline"><button id="home" class="glass" title="Бүрэн гэр"><i data-icon="ArrowLeft"></i>Бүрэн гэр</button>
+<div id="directions" role="group" aria-label="Доторх харах чиглэл" hidden><button id="north" aria-pressed="true">Хоймор руу</button><button id="south" aria-pressed="false">Үүд рүү</button></div>
+</div>
+<div id="tools">
+<button class="round" id="full" title="Бүтэн дэлгэц" aria-label="Бүтэн дэлгэц"><i data-icon="Maximize"></i></button>
+<div class="zoomset">
+<button id="closer" title="Ойртуулах" aria-label="Ойртуулах"><i data-icon="Plus"></i></button>
+<button id="farther" title="Холдуулах" aria-label="Холдуулах"><i data-icon="Minus"></i></button></div>
+<button class="round" id="reset" title="Харагдац сэргээх" aria-label="Харагдац сэргээх"><i data-icon="RotateCcw"></i></button>
+<button class="round" id="land" title="Тал нутгийн орчин" aria-label="Тал нутгийн орчин" aria-pressed="false"><i data-icon="MountainSnow"></i></button>
+</div>
+<div class="hint"><i data-icon="Rotate3d"></i>Чирж эргүүлэх</div>
+<div class="viewtools"><button id="walk" class="glass">Дотор алхах</button><button class="round" id="up" hidden aria-label="Урагш алхах"><i data-icon="ArrowUp"></i></button><button class="round" id="down" hidden aria-label="Хойш алхах"><i data-icon="ArrowDown"></i></button></div>
+</div>
+<div id="motion" hidden><div><strong id="stepTitle"></strong><p id="stepText"></p></div><div class="player">
+<button id="restart" aria-label="Эхнээс"><i data-icon="RotateCcw"></i></button><button id="prev" aria-label="Өмнөх алхам"><i data-icon="SkipBack"></i></button><button id="play">Тоглуулах</button><button id="next" aria-label="Дараагийн алхам"><i data-icon="SkipForward"></i></button><input id="timeline" aria-label="Угсралтын хугацаа" type="range" min="0" max="144" value="0"></div></div>
+</div>
+</div></div>
+<div class="wrap shelf" id="shelf"><div id="views" role="group" aria-label="Харагдац сонгох"></div></div>
+<div class="wrap facts">
+<div><i data-icon="Diameter"></i><p><b>4.90 м</b>Гэрийн голч</p></div>
+<div><i data-icon="Aperture"></i><p><b>1.40 м</b>Тоононы голч</p></div>
+<div><i data-icon="Grid2x2"></i><p><b>5</b>Сараалжин хана</p></div>
+<div><i data-icon="Sun"></i><p><b>88</b>Унь</p></div>
+</div>
+</section>
+<section id="library" class="wrap study">
+<div class="leftstudy"><div class="eyebrow"><span class="ornament"></span>Танин мэдэхүй</div><h2>Мэдлэгийн сан</h2>
+<figure><img id="studyImage" src="./gallery/inside-crown.jpg" alt="Монгол гэрийн тооно" loading="lazy">
+<figcaption id="caption">Монгол гэрийн тооно</figcaption></figure></div>
+<div id="lessons"></div>
+</section>
+<section id="quiz"><div class="wrap test">
+<div><div class="eyebrow"><span class="ornament"></span>Мэдлэгээ сорих</div>
+<h2>Шалгалт</h2><p>Монгол гэрийн тухай 4 асуултад хариулаарай.</p>
+<div class="progress" aria-hidden="true"><span></span></div></div>
+<div id="question" aria-live="polite"></div></div></section>
+</main>
+<footer class="wrap"><a class="brand" href="#exhibit"><img src="./ger.svg" width="40" height="36" alt="">Нүүдлийн музей</a><a href="#exhibit">Дээш буцах <i data-icon="ArrowUp"></i></a></footer>
+<dialog id="drawer" aria-labelledby="drawerTitle"><div class="panel">
+<div class="panelhead"><h2 id="drawerTitle">Эд ангиуд</h2><button class="round" data-close aria-label="Хаах"><i data-icon="X"></i></button></div>
+<label for="mode">Харагдац</label><select id="mode"></select>
+<div class="search"><i data-icon="Search"></i><input type="search" id="filter" aria-label="Эд анги хайх" placeholder="Эд анги хайх"></div>
+<div id="parts"></div><button class="all" id="restore"><i data-icon="Eye"></i>Бүгдийг харуулах</button>
+<div id="detail" aria-live="polite">Эд анги сонгож тайлбарыг үзнэ үү.</div>
+</div></dialog>
+<dialog id="guide" aria-labelledby="guideTitle"><div class="panel">
+<div class="panelhead"><h2 id="guideTitle">Үзмэрийн заавар</h2><button data-close class="round" aria-label="Хаах"><i data-icon="X"></i></button></div>
+<p><i data-icon="Rotate3d"></i>Гэрийг чирж эргүүлнэ. Хоёр хуруугаар эсвэл хулганын дугуйгаар ойртуулж, холдуулна.</p>
+<p><i data-icon="Layers"></i>Эд анги дээр товшиж дангаар нь эргүүлж, тайлбарыг үзнэ. «Эд ангиуд» цэсний чагтаар хэсгүүдийг нууж, харуулна.</p>
+<p><i data-icon="DoorOpen"></i>Дотор ороод чирж эргэн тойрноо харна. Сумтай товч эсвэл W, A, S, D үсгээр хөдөлнө.</p>
+<p><i data-icon="Play"></i>«Угсралт үзэх» товчоор 12 алхмыг тоглуулна. Гулсуураар хүссэн алхамдаа очно.</p>
+<button class="pill primary" data-close>Ойлголоо</button>
+</div></dialog>
+<dialog id="inspect" aria-labelledby="partName">
+<div class="inspector">
+<div class="objectspace">
+<div id="modelOnly" tabindex="0" aria-label="Сонгосон эд ангийн 3D загвар"></div>
+<div class="partbar"><span class="eyebrow" id="partGroup"></span>
+<button class="round" id="partClose" aria-label="Эд ангийн харагдац хаах"><i data-icon="X"></i></button></div>
+<button class="round" id="partPrev" aria-label="Өмнөх эд анги"><i data-icon="ArrowLeft"></i></button>
+<button class="round" id="partNext" aria-label="Дараагийн эд анги"><i data-icon="ArrowUp"></i></button>
+<div class="parttools"><button class="round" id="partMinus" aria-label="Эд анги холдуулах"><i data-icon="Minus"></i></button><button id="partReset" class="round" aria-label="Эд анги эгцлэх"><i data-icon="RotateCcw"></i></button><button id="partPlus" class="round" aria-label="Эд анги ойртуулах"><i data-icon="Plus"></i></button></div>
+</div>
+<div class="partnote" aria-live="polite">
+<div class="titleline"><h2 id="partName"></h2><span id="partCount"></span></div>
+<p id="partText"></p>
+<audio id="voice" controls preload="none" hidden aria-label="Дуут тайлбар"></audio>
+</div></div>
+</dialog>
+</body></html>
