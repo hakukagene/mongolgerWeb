@@ -26,8 +26,7 @@ try{
  await page.waitForSelector('#drop')
  assert.equal(page.url(),site+'play.html')
  await page.locator('[data-piece=khana]').tap()
- await page.locator('#drop').tap()
- await page.waitForFunction(()=>document.querySelector('.build-progress').textContent.startsWith('1 /'))
+ await page.waitForFunction(()=>document.querySelector('.build-progress').textContent.startsWith('5 /'))
  await page.locator('#exhibit-link').tap()
  await page.waitForSelector('#catalog-toggle:enabled')
  assert.equal(page.url(),site+'exhibit.html')
@@ -35,5 +34,5 @@ try{
  await page.waitForSelector('#loading[hidden]',{state:'attached'})
  assert.equal(page.url(),site+'index.html')
  assert.deepEqual(errors,[])
- console.log('Web build passed: wall → game → first wall → exhibition → home')
+ console.log('Web build passed: wall → game → five walls → exhibition → home')
 }finally{await browser.close()}

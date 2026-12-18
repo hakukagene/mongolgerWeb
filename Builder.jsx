@@ -20,24 +20,23 @@ function play(audio,ok,final){
 }
 export function Builder(){
  const canvas=useRef(),api=useRef(),audio=useRef(),start=useRef(null),busy=useRef(false)
- const hold=useRef(false),drag=useRef(),next=useRef(),repeat=useRef()
+ const drag=useRef()
  const [ready,loaded]=useState(false),[error,fail]=useState(false)
  const [index,setIndex]=useState(0),[wrong,miss]=useState(0),[elapsed,time]=useState(0)
  const [selected,select]=useState(null),[sound,setSound]=useState(true),[feedback,say]=useState(null)
  const [target,place]=useState(null),[moving,move]=useState(false),[restart,ask]=useState(false)
- const [holding,setHolding]=useState(false)
  const game=api.current,task=game?.tasks[index],total=game?.tasks.length||0,done=ready&&!task
+ const grouped=task?.batch.length>1
+ const action=grouped?(task.key==='khana'?'5 хана дэлгэх':'88 унь өлгөх'):''
  const score=Math.max(0,index*10-wrong*5)
  const begin=()=>{
    if(start.current===null)start.current=performance.now()
    if(sound&&!audio.current)audio.current=new AudioContext()
  }
- const stopHold=()=>{hold.current=false;setHolding(false);clearTimeout(repeat.current)}
  useEffect(()=>{
    gameScene(canvas.current).then(data=>{api.current=data;loaded(true)}).catch(e=>{console.error(e);fail(true)})
    const timer=setInterval(()=>{if(start.current!==null)time(performance.now()-start.current)},250)
-   addEventListener('blur',stopHold)
-   return ()=>{api.current?.dispose();clearInterval(timer);removeEventListener('blur',stopHold);clearTimeout(repeat.current);audio.current?.close()}
+   return ()=>{api.current?.dispose();clearInterval(timer);audio.current?.close()}
  },[])
  useLayoutEffect(()=>{
    if(!game)return
@@ -50,8 +49,6 @@ export function Builder(){
    prepare()
    const obs=new ResizeObserver(prepare)
    obs.observe(canvas.current)
-   if(task?.key==='uni'&&hold.current)repeat.current=setTimeout(()=>{if(hold.current)next.current()},48)
-   else stopHold()
    return ()=>obs.disconnect()
  },[game,index])
  useEffect(()=>{
@@ -67,16 +64,15 @@ export function Builder(){
    if(busy.current||!task)return
    begin()
    busy.current=true;move(true);select(null)
-   const final=index+1===total
+   const next=index+task.batch.length,final=next===total
    if(sound)play(audio,true,final)
-   say({msg:task.label+'  +10'})
-   game.attach(hold.current?115:440,()=>{
+   say({msg:task.label+'  +'+task.batch.length*10})
+   game.attach(()=>{
      busy.current=false;move(false)
      if(final){time(performance.now()-start.current);start.current=null;say(null)}
-     setIndex(index+1)
+     setIndex(next)
    })
  }
- next.current=correct
  function choose(option){
    if(busy.current)return
    begin()
@@ -85,6 +81,7 @@ export function Builder(){
      mistake('Энэ бол '+option.label.toLowerCase()+'. Одоо «'+task.label+'»-ыг сонгоно. '+task.hint)
      return
    }
+   if(grouped){correct();return}
    select(option.key);say(null)
  }
  function down(e,option){
@@ -125,12 +122,8 @@ export function Builder(){
  }
  function reset(){
    if(busy.current)return
-   stopHold();start.current=null;miss(0);time(0);select(null);say(null);ask(false)
+   start.current=null;miss(0);time(0);select(null);say(null);ask(false)
    setIndex(0);place(game.prepare(0))
- }
- function run(){
-   if(busy.current||hold.current)return
-   hold.current=true;setHolding(true);correct()
  }
  return <div className="work builder">
    <MuseumHeader active="assembly">
@@ -140,7 +133,7 @@ export function Builder(){
     </button>
     <Help><p>Заасан эд ангийг доороос чирж гэрэлтсэн дугуй дээр тавина. Эсвэл эд ангиа сонгоод дугуйг дарна.</p>
     <p>Хугацаа эхний сонголтоос эхэлнэ. Зөв байрлуулбал 10 оноо нэмнэ. Буруу сонголт, алдсан байрлал бүрд 5 оноо хасна.</p>
-    <p>Унь бүрийг тусад нь өлгөх эсвэл «Дарж барих» товчоор дараалуулж болно. Ханын боолт, оосрууд автоматаар бэхлэгдэнэ.</p></Help>
+    <p>«5 хана дэлгэх» болон «88 унь өлгөх» товчийг тус бүр нэг удаа дарна. Ханын боолт, оосрууд автоматаар бэхлэгдэнэ.</p></Help>
    </MuseumHeader>
    <main className="playfield">
     <canvas ref={canvas} id="build-canvas" aria-label="Гэр угсрах талбай"/>
@@ -150,24 +143,20 @@ export function Builder(){
         <small>Алхам {String(task.index+1).padStart(2,'0')} / {lessons.length}</small>
         <h1>{task.title}</h1>
         <p>{task.hint}</p>
-        {task.count>1&&<b>{task.label} {task.num} / {task.count}</b>}
+        {grouped?<b>{moving?(task.key==='khana'?'Ханаа дэлгэж байна…':'Униа өлгөж байна…'):'Нэг удаа дараарай'}</b>:task.count>1&&<b>{task.label} {task.num} / {task.count}</b>}
       </section>
       <div className="scoreboard">
         <div><small>Оноо</small><strong>{score}</strong></div>
         <div><small>Хугацаа</small><strong>{clock(elapsed)}</strong></div>
       </div>
-      {target&&!moving&&<button id="drop" aria-label="Энд байрлуулах" className={selected?'armed':''} style={{left:target.x,top:target.y}}
-       onClick={()=>selected===task.key?correct():say({bad:true,msg:'Эхлээд доорх сонголтоос «'+task.label+'»-ыг авна уу.'})}>+</button>}
+      {target&&!moving&&<button id="drop" aria-label={action||'Энд байрлуулах'} className={selected?'armed':''} style={{left:target.x,top:target.y}}
+       onClick={()=>grouped||selected===task.key?correct():say({bad:true,msg:'Эхлээд доорх сонголтоос «'+task.label+'»-ыг авна уу.'})}>+</button>}
       <div className="tray-wrap">
        {feedback&&<div role="status" className={feedback.bad?'feedback wrong':'feedback'}>{feedback.msg}</div>}
-       {task.key==='uni'&&<button className="hold" aria-label="Унь дараалуулан өлгөх" aria-pressed={holding}
-         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);run()}} onPointerUp={stopHold} onPointerCancel={stopHold} onLostPointerCapture={stopHold}
-         onKeyDown={e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();run()}}} onKeyUp={stopHold}>
-         {holding?'Унь өлгөж байна…':'Дараалуулан өлгөх · Дарж барих'}</button>}
        <div className="tray">
-        {task.options.map(o=><button key={o.key} data-piece={o.key} aria-pressed={selected===o.key} disabled={moving}
+        {task.options.map(o=><button key={o.key} data-piece={o.key} className={grouped&&task.key===o.key?'batch-action':''} aria-pressed={selected===o.key} disabled={moving}
           onPointerDown={e=>down(e,o)} onPointerMove={onMove} onPointerUp={release} onPointerCancel={cancel} onClick={e=>{if(e.detail===0)choose(o)}}>
-          <img draggable="false" src={game.thumbs[o.key]} alt=""/><span>{o.label}</span>
+          <img draggable="false" src={game.thumbs[o.key]} alt=""/><span>{grouped&&o.key===task.key?action:o.label}</span>
         </button>)}
        </div>
       </div>
@@ -175,7 +164,7 @@ export function Builder(){
     </>}
    </main>
    <footer className="work-bar"><a href="ger.html">← Нүүр</a>
-    <span className="game-instruction">{done?'Гэр бэлэн боллоо':selected?'Гэрэлтсэн дугуй дээр тавиарай':'Эд ангиа сонгоод чирж тавина уу'}</span>
+    <span className="game-instruction">{done?'Гэр бэлэн боллоо':grouped?(moving?'Байрлуулж байна…':'«'+action+'» товчийг дараарай'):selected?'Гэрэлтсэн дугуй дээр тавиарай':'Эд ангиа сонгоод чирж тавина уу'}</span>
     <div className="build-progress"><progress max={total||1} value={index}/>{index} / {total}</div>
    </footer>
    {(done||restart)&&<dialog className={'finish'+(done?' won':'')} ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={e=>{if(done)e.preventDefault();else ask(false)}}>

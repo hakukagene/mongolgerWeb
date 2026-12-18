@@ -11,6 +11,15 @@ const wings={
  outer_wall:[5.05,3.04],wall_felt:[5.05,1.18],skirt:[5.05,-.49],hoslon:[5.05,-1.39],
  orh:[-3.26,4.05],chagtaga:[2.48,3.94]
 }
+const covers=['orh','outer_roof','outer_wall','rain_sheet','roof_felt','wall_felt','inner_liner','skirt']
+// Share the same screen-space grid between the 3D meshes and their labels.
+function coverCell(id,w,h){
+ const i=covers.indexOf(id),cols=w<500?2:w/h>2.25?4:w/h>1.08?3:2
+ const rows=Math.ceil(covers.length/cols),row=Math.floor(i/cols)
+ const count=Math.min(cols,covers.length-row*cols)
+ const width=w/cols,height=h/rows
+ return {width,height,x:w/2+((i%cols)-(count-1)/2)*width,y:(row+.5)*height}
+}
 function spread(p,i){
  const {k,id,home}=p
  const n=parseInt(id.split('_').pop())
@@ -26,7 +35,7 @@ function prepare(api,events){
  const place=parts.map(spread)
  const state={level:1,goal:1,category:0,yaw:-.32,tilt:.25,zoom:1,focus:null,spin:0,pitch:0,focusZoom:1}
  let hover=null,flight=null,raf=0,prev=0,dirty=true,dead=false
- const q=new T.Quaternion(),a=new T.Vector3(),b=new T.Vector3()
+ const q=new T.Quaternion(),a=new T.Vector3(),b=new T.Vector3(),flap=new T.Quaternion(),offset=v()
  function updateHover(p){
    if(hover===p)return
    hover?.mats.forEach(m=>m.emissive.setHex(0))
@@ -41,19 +50,32 @@ function prepare(api,events){
  }
  function layout(time){
    const u=state.level
-   const size=state.category===4?Math.min(frame.w/8,frame.h/5.5):Math.min(frame.w/(6.5+7.75*u),frame.h/(4.15+5.45*u))
+   const coverView=state.category===2
+   const size=state.category===4?Math.min(frame.w/8,frame.h/5.5):coverView?Math.min(frame.w/6.5,frame.h/4.15):Math.min(frame.w/(6.5+7.75*u),frame.h/(4.15+5.45*u))
    const unit=size*state.zoom
    api.fit(unit)
    q.setFromEuler(new T.Euler(state.tilt,state.yaw,0))
+   flap.setFromEuler(new T.Euler(state.tilt+.67*u,state.yaw,0))
    parts.forEach((p,i)=>{
      const o=p.node,k=p.k
      o.visible=!state.category||p.type===state.category
      if(!o.visible)return
      const side=place[i]
+     const rotation=coverView&&k==='orh'?flap:q
      a.copy(p.home);a.y-=1.24
      b.copy(a)
      let scale=1
-     if(side){
+     if(coverView){
+       const cell=coverCell(p.id,frame.w,frame.h)
+       const span=Math.max(p.extent.x,p.extent.z)
+       const tilt=state.tilt+(k==='orh'?.67:0)
+       const projectedHeight=p.extent.y*Math.cos(tilt)+span*Math.abs(Math.sin(tilt))
+       const px=Math.min(cell.width*.91/span,cell.height*(cell.height<115?.59:.68)/Math.max(projectedHeight,span*.34))
+       scale=1+(px/size-1)*u
+       a.applyQuaternion(rotation)
+       b.set((cell.x-frame.w*.5)/size,(frame.h*.5-cell.y+cell.height*.075)/size,0)
+       b.sub(offset.copy(p.center).sub(p.home).applyQuaternion(rotation).multiplyScalar(px/size))
+     }else if(side){
        a.applyQuaternion(q)
        b.set(side[0],side[1],0)
        scale=1+(side[2]-1)*u
@@ -74,8 +96,8 @@ function prepare(api,events){
        a.applyQuaternion(q);b.applyQuaternion(q)
      }
      o.position.copy(a.lerp(b,u))
-     if(!reduced.matches)o.position.y+=u*.035*Math.sin(time*.00125+(k==='uni'?0:i*.92))
-     o.quaternion.copy(q).multiply(p.q)
+     if(!reduced.matches)o.position.y+=u*(coverView?2/unit:.035)*Math.sin(time*.00125+(k==='uni'?0:i*.92))
+     o.quaternion.copy(rotation).multiply(p.q)
      o.scale.setScalar(scale)
    })
  }
@@ -116,7 +138,7 @@ function prepare(api,events){
      const o=p.node
      flight=!reduced.matches?{pos:o.position.clone(),rot:o.quaternion.clone(),scale:o.scale.x,start:performance.now()}:null
      for(const item of parts)item.node.visible=item===p
-     const flat=['toono','floor','quilted_mat','entry_mat','seat','belt','hoslon'].includes(p.k)
+     const flat=['toono','orh','floor','quilted_mat','entry_mat','seat','belt','hoslon'].includes(p.k)
      const spin=p.k==='uni'?Math.PI/2-Math.atan2(p.home.x,p.home.z):p.k==='khana'?-.05-Math.atan2(p.home.x,p.home.z):-.32
      change({focus:p,spin,pitch:flat?.89:p.k==='uni'?.04:.28,focusZoom:1})
    }else{flight=null;change({focus:null})}
@@ -129,7 +151,10 @@ function prepare(api,events){
  }
  function zoom(k){
    if(state.focus)change({focusZoom:clamp(state.focusZoom*k,.4,3)})
-   else change({zoom:clamp(state.zoom*k,.65,3.6)})
+   else {
+     change({zoom:clamp(state.zoom*k,.65,3.6)})
+     events.zoom(state.zoom)
+   }
  }
  function resize(){
    api.resize()
@@ -146,7 +171,8 @@ export function Gallery(){
  const [level,setLevel]=useState(1),[hover,setHover]=useState(null),[query,search]=useState(''),[menu,setMenu]=useState(false),[error,fail]=useState(false)
  const select=p=>{api.current?.focus(p);setMenu(false)}
  const spreadTo=value=>{const goal=clamp(value);api.current?.change({goal});setLevel(goal)}
- const changeType=i=>{filter(i);api.current?.change({category:i,zoom:1});spreadTo(1)}
+ const [grid,setGrid]=useState(null),[zoom,setZoom]=useState(1)
+ const changeType=i=>{filter(i);setZoom(1);api.current?.change({category:i,zoom:1,yaw:-.32,tilt:i===2?.32:.25});spreadTo(1)}
  function reset(){
    if(focus)api.current.focus(focus)
    else {api.current?.change({yaw:-.32,tilt:.25,zoom:1});changeType(0)}
@@ -154,9 +180,13 @@ export function Gallery(){
  useEffect(()=>{
    let obs
    studio(canvas.current).then(data=>{
-     const viewer=api.current=prepare(data,{hover:setHover,focus:setFocus})
+     const viewer=api.current=prepare(data,{hover:setHover,focus:setFocus,zoom:setZoom})
      setCatalog(viewer.parts)
-     obs=new ResizeObserver(viewer.resize);obs.observe(canvas.current)
+     obs=new ResizeObserver(()=>{
+       viewer.resize()
+       const {clientWidth:w,clientHeight:h}=canvas.current
+       setGrid({w,h})
+     });obs.observe(canvas.current)
    }).catch(e=>{console.error(e);fail(true)})
    return ()=>{obs?.disconnect();api.current?.dispose()}
  },[])
@@ -184,7 +214,12 @@ export function Gallery(){
     <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><span>Эд анги хайх</span></button>
     <Help><p>Дээш гүйлгэвэл гэр угсарч, доош гүйлгэвэл задарна. Утсан дээр дээш, доош шудрах эсвэл доорх гулсуурыг ашиглаарай.</p><p>Хажуу тийш чирж эргүүлнэ. Эд анги дээр дарж томруулна. Далд, жижиг эд ангийг хайлтаас сонгож болно.</p></Help>
    </MuseumHeader>
-   <main className={'exhibit '+(focus?'isolated':'')}>
+   <main className={'exhibit '+(focus?'isolated':category===2?'covers':'')}>
+    <svg className="ranges" viewBox="0 0 1400 240" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#a2cad6" opacity=".15" d="M0 30 70 75 94 69 148 97 239 56 273 77 299 70 412 132 478 117 539 140 603 133 697 165 806 139 844 146 916 117 952 119 1020 86 1061 95 1107 66 1172 86 1237 45 1261 56 1317 19 1400 66V240H0Z"/>
+      <path fill="#103654" opacity=".54" d="M0 76 75 115 130 105 242 151 319 136 459 174 586 162 755 193 904 152 963 160 1012 131 1103 138 1222 98 1250 105 1360 51 1400 59V240H0Z"/>
+      <path fill="#0c2e48" opacity=".76" d="M0 125Q147 145 246 176T601 201Q710 176 873 193T1176 169Q1295 126 1400 121V240H0Z"/>
+    </svg>
     <div className="work-title"><small>Нүүдлийн музей  /  01</small><h1>Эд ангийн 3D үзэсгэлэн</h1></div>
     {!focus&&<div className="filters">{categories.map((name,i)=><button key={name} aria-pressed={category===i} onClick={()=>changeType(i)}>{name}<b>{catalog.filter(p=>!i||p.type===i).length}</b></button>)}</div>}
     <canvas ref={canvas} id="exhibit-canvas" aria-label="Задардаг 3D гэр" style={{cursor:hover?'pointer':'grab'}}
@@ -211,6 +246,12 @@ export function Gallery(){
      }}
      onPointerUp={e=>{if(!focus&&drag.current?.len<6){const p=find(e);if(p)select(p)}drag.current=null}}
      onPointerCancel={()=>drag.current=null} onPointerLeave={()=>api.current?.hover(null)}/>
+    {category===2&&!focus&&grid&&level===1&&Math.abs(zoom-1)<.001&&<div className="cover-labels">{catalog.filter(p=>p.type===2).map(p=>{
+      const cell=coverCell(p.id,grid.w,grid.h)
+      return <button key={p.id} style={{left:cell.x,top:cell.y+cell.height*.36,maxWidth:cell.width*.98}}
+        onClick={()=>select(p)}>
+        {p.title.split(' · хойш')[0]}</button>
+    })}</div>}
     <div ref={tip} className="tip" hidden={!hover}>{hover?.title}</div>
     {!catalog.length&&<div className="work-load">{error?'3D загварыг нээж чадсангүй. WebGL 2 дэмждэг хөтөч ашиглана уу.':'Эд ангиудыг бэлдэж байна…'}</div>}
     <div className="view-tools">

@@ -39,6 +39,21 @@ try{
  await page.mouse.move(400,460);await page.mouse.down()
  await page.mouse.move(971,460,{steps:15});await page.mouse.up()
  await click('#unfocus')
+ await click('.filters button:nth-child(3)')
+ await page.waitForSelector('.cover-labels button')
+ assert.equal(await page.locator('.cover-labels button').count(),8)
+ await shot('covers-wide')
+ await size(1073,1225);await shot('covers-tall')
+ await size(390,844);await shot('covers-mobile')
+ await size(320,568);await shot('covers-small')
+ await size(844,390);await shot('covers-landscape')
+ await size(1440,900)
+ await page.locator('.cover-labels button').filter({hasText:'Дээврийн эсгий'}).click()
+ await page.waitForTimeout(600)
+ assert.match(await page.locator('.part-info h2').innerText(),/Дээврийн эсгий/)
+ await shot('felt-close')
+ await click('#unfocus')
+ await click('.filters button:first-child')
  await click('#catalog-toggle')
  assert.equal(await page.locator('.results button').count(),164)
  await page.locator('.catalog input').fill('тооно')
@@ -60,19 +75,20 @@ try{
  await size(1440,900)
  await click('[data-piece=door]')
  await page.waitForSelector('.wrong')
- await page.locator('[data-piece=khana]').dragTo(page.locator('#drop'),{steps:6})
- await page.waitForFunction(()=>document.querySelector('.build-progress').textContent.startsWith('1 /'))
+ await click('[data-piece=khana]')
+ await page.waitForFunction(()=>document.querySelector('.build-progress').textContent.startsWith('5 /'))
  await shot('wall')
  if(process.argv.includes('--all')){
-   const keys=[...Array(4).fill('khana'),'door','bagana','bagana','toono','uni','inner_liner','wall_felt','roof_felt','rain_sheet','outer_wall','outer_roof','skirt','orh','belt','belt','belt']
+   const keys=['door','bagana','bagana','toono','uni','inner_liner','wall_felt','roof_felt','rain_sheet','outer_wall','outer_roof','skirt','orh','belt','belt','belt']
    for(const k of keys){
      if(k==='uni'){
        await shot('rafters')
-       await page.locator('.hold').hover()
-       await page.mouse.down()
-       await page.waitForSelector('[data-piece=inner_liner]',{timeout:45000})
-       await page.mouse.up()
+       await page.locator('[data-piece=uni]').tap()
+       await page.waitForSelector('[data-piece=inner_liner]')
+       assert.match(await page.locator('.build-progress').innerText(),/97 \/ 108/)
        await shot('skeleton')
+     }else if(k==='door'){
+       await page.locator('[data-piece=door]').dragTo(page.locator('#drop'),{steps:6})
      }else{
        await click('[data-piece='+k+']');await click('#drop')
      }

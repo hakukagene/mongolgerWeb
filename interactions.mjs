@@ -70,8 +70,7 @@ try{
  await page.waitForSelector('#drop')
  assert.ok(page.url().endsWith('/assembly.html'))
  await page.locator('[data-piece=khana]').click()
- await page.locator('#drop').click()
- await page.waitForFunction(()=>document.querySelector('.build-progress').textContent.startsWith('1 /'))
+ await page.waitForFunction(()=>document.querySelector('.build-progress').textContent.startsWith('5 /'))
  assert.deepEqual(errors,[])
  console.log('No errors or remote requests.')
 }finally{await browser.close()}

@@ -29,7 +29,8 @@ export function sequence(parts){
  return lessons.flatMap(section=>{
    const list=parts.filter(p=>p.k===section.key)
    if(!list.length)throw Error(section.key)
-   return list.map((part,i)=>({part,...section,num:i+1,count:list.length,options:choices[section.index].map(k=>byKey[k])}))
+   const grouped=section.key==='khana'||section.key==='uni'
+   return list.map((part,i)=>({part,...section,num:i+1,count:list.length,batch:grouped?list.slice(i):[part],options:choices[section.index].map(k=>byKey[k])}))
  })
 }
 function makeThumb(api,part){
@@ -61,7 +62,7 @@ export async function gameScene(canvas){
  const shade=new T.Mesh(new T.CircleGeometry(2.53,128),new T.MeshBasicMaterial({color:0x3a321f,transparent:true,opacity:.27,depthWrite:false,side:T.DoubleSide}))
  shade.rotation.x=-Math.PI/2;shade.position.y=-.018;root.add(shade)
  const ghost=new T.MeshBasicMaterial({color:0xffe39a,transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide})
- let active,copy,point,frameID=0
+ let active,copy,point,frameID=0,batch
  function prepare(index){
    cancelAnimationFrame(frameID)
    if(copy){root.remove(copy);copy=null}
@@ -87,6 +88,7 @@ export async function gameScene(canvas){
    }else api.fit(unit,frame.w*.5,frame.h*(portrait?(high?.49:.52):(high?.45:.475)))
    root.position.copy(v(0,-1.07,0).applyEuler(root.rotation))
    active=task?.part
+   batch=task?.batch
    if(active){
      copy=active.node.clone()
      copy.traverse(m=>{if(m.isMesh)m.material=ghost})
@@ -108,14 +110,18 @@ export async function gameScene(canvas){
    active.node.position.copy(root.worldToLocal(pos))
    api.render()
  }
- function attach(duration,finish){
-   const p=active,o=p.node,from=o.visible?o.position.clone():p.home.clone().add(v(0,.87,.35))
-   const init=o.visible?.53:.91
+ function attach(finish){
+   // Animate the whole ring on one clock, independent of the frame rate.
+   const stagger=active.k==='uni'?18:active.k==='khana'?155:0
+   const duration=active.k==='uni'?330:440
+   const items=batch.map((p,i)=>{
+     const o=p.node,from=o.visible?o.position.clone():p.home.clone().add(v(0,.87,.35))
+     return {p,o,from,init:o.visible?.53:.91,delay:i*stagger}
+   })
    if(copy)copy.visible=false
-   o.visible=true
    const start=performance.now()
-   function step(now){
-     const t=reduced.matches?1:smooth((now-start)/duration)
+   function pose({p,o,from,init},t){
+     o.visible=true
      o.position.lerpVectors(from,p.home,t)
      o.position.y+=.28*Math.sin(t*Math.PI)
      o.scale.setScalar(init+(1-init)*t)
@@ -131,8 +137,17 @@ export async function gameScene(canvas){
        o.quaternion.copy(p.q)
        o.rotateX((1-t)*.55)
      }
+   }
+   function step(now){
+     const elapsed=reduced.matches?Infinity:Math.max(0,now-start)
+     for(const item of items){
+       if(item.done||elapsed<item.delay)continue
+       const t=smooth((elapsed-item.delay)/duration)
+       pose(item,t)
+       item.done=t===1
+     }
      api.render()
-     if(t<1)frameID=requestAnimationFrame(step)
+     if(!items.at(-1).done)frameID=requestAnimationFrame(step)
      else finish()
    }
    frameID=requestAnimationFrame(step)
