@@ -1,3 +1,4 @@
+import {Sources} from './Sources.jsx'
 import {useState} from 'react'
 
 const diameter=4.9,radius=diameter/2,crown=1.4
@@ -55,7 +56,7 @@ export default function Geometry({back,home}){
  return <article className="geometry" aria-label="Геометр ба хэмжээс">
    <div className="geo-wrap">
      <nav><button onClick={back}>← Мэдлэгийн сан</button><button onClick={home}>Нүүр хуудас ↗</button></nav>
-     <div className="geo-heading"><small>08  /  Таван ханатай гэр</small><h1>Геометр ба хэмжээс</h1></div>
+     <div className="geo-heading"><div className="meta-row"><small>08  /  Таван ханатай гэр</small><Sources topic={8} model/></div><h1>Геометр ба хэмжээс</h1></div>
      <div className="geo-layout">
       <section className="plan">
         <Plan index={index}/>

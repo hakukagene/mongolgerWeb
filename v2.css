@@ -1,0 +1,166 @@
+/* V2 keeps the steppe on the landing page. */
+body[data-page=home] #sky,body[data-page=home] .flock{display:block}
+body[data-page=exhibition] #sky{background:radial-gradient(ellipse at 57% 45%,#6795ab 0%,#396b87 43%,#193f5e 79%,#102f4b)}
+body[data-page=exhibition] .flock{display:none}
+body[data-page=exhibition] #heading #title{width:85%;margin-inline:auto}
+body[data-page=exhibition] .ranges{bottom:8%;left:0}
+body[data-page=exhibition] :is(#museum,.kicker){color:var(--cream)}
+body[data-page=exhibition] .kicker i:after{background:#396b87}
+body[data-page=home] .landscape{transform:none!important}
+body[data-page=home] .flock{top:16%!important;left:77%;opacity:.55}
+body[data-page=home] #sky{background:linear-gradient(#ffffff16,#ecf7ff2b 46%,#fff5d72d 64%,#1329165c)}
+.gallery .museum-head,.gallery .exhibit{background:none;border:0}
+.gallery .ranges{display:none}
+.gallery .work-title{width:22%;top:9%;left:2%}
+.gallery .work-title h1{margin:0;text-align:center;text-shadow:none}
+.gallery .work-title h1 span{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px auto 0;color:var(--deep);text-transform:uppercase;font:800 clamp(10px,.82vw,15px) var(--body);letter-spacing:.19em}
+.gallery .work-title h1 span:before,.gallery .work-title h1 span:after{content:"";height:1px;width:10%;background:currentColor}
+.gallery .filters{top:34%;left:3%;width:min(19vw,290px);padding:7px;gap:3px;background:#fffdf2da;backdrop-filter:blur(18px);box-shadow:0 8px 35px #102f4b1f;border:1px solid #fff9;border-radius:20px;color:var(--ink)}
+.gallery .filters button{padding:.9em .85em;border-radius:14px}
+.gallery .filters button[aria-pressed=true]{background:var(--ink);color:var(--cream);box-shadow:none}
+.gallery .filters button[aria-pressed=true] b{color:var(--highlight)}
+.gallery .filters button:not([aria-pressed=true]):hover{background:#fffcf4}
+.gallery .exhibit #exhibit-canvas{filter:drop-shadow(0 5px 4px #06162560)}
+.gallery .exhibit:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 60% 50%,#18456451,transparent 71%)}
+.gallery .cover-labels button{background:#0e2f43cc;text-shadow:none;padding-inline:10px;box-shadow:0 2px 7px #04203420}
+.gallery .cover-labels button:hover,.gallery .cover-labels button:focus-visible{background:var(--ink)}
+.gallery .library-link{display:flex;align-items:center;gap:9px}
+.gallery .rack-pages{background:#102f4bcc;border-radius:30px;padding:3px 5px}
+.gallery .rack-pages button{background:none}
+@media(min-width:761px) and (min-aspect-ratio:4/5){
+ .gallery .exhibit:not(.isolated) #exhibit-canvas,.gallery .cover-labels{left:23%;width:72%}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .gallery .work-title{top:1%;left:0;width:100%}
+ .gallery #title{width:min(65vw,35dvh);margin:auto}
+ .gallery .work-title h1 span{display:none}
+ .gallery .exhibit:not(.covers) #title{width:min(76vw,41dvh)}
+ .gallery .filters{width:100%;left:0;top:auto;background:none;backdrop-filter:none;box-shadow:none;border:0;border-radius:0;padding:4px 4vw;gap:6px}
+ .gallery .filters button{background:#fffdf4f2;border-radius:24px;padding:6px 12px}
+ .gallery .library-link{font-size:12px;gap:5px}
+ .gallery .library-link svg{width:17px}
+ .gallery .cover-labels button{padding:3px 6px}
+}
+@media(max-width:380px){
+ .gallery .library-link{white-space:normal;width:70px;line-height:1.15}
+ .gallery .library-link svg{display:none}
+}
+@media(max-height:550px) and (min-aspect-ratio:4/5){
+ .gallery .exhibit .work-title{top:2%;left:2%;width:20%}
+ .gallery #title{width:100%}
+ .gallery .work-title h1 span{display:none}
+ .gallery .exhibit .filters{top:21%;left:2%;width:20%;bottom:auto;padding:3px;gap:1px;display:grid;background:#fffdf4d9;border-radius:12px}
+ .gallery .filters button{font-size:11px;padding:3px 6px;min-height:0;height:8.3dvh;border-radius:10px}
+ .gallery .rack-pages{bottom:1%;padding:1px 3px}
+ .gallery .rack-pages button{height:23px;width:23px}
+ .gallery .exhibit:not(.isolated) #exhibit-canvas,.gallery .cover-labels{top:3%;height:93%;left:23%;width:71%}
+ .gallery .exhibit:not(.isolated) .view-tools{bottom:2%;left:auto;right:1%;translate:none;flex-direction:column}
+}
+
+/* Keep the walk and look gestures independent for two-thumb navigation. */
+.walk-pad{--key:46px;position:absolute;bottom:max(4vh,env(safe-area-inset-bottom));left:var(--edge);display:grid;grid-template-columns:repeat(3,var(--key));gap:5px;touch-action:none}
+.walk-pad button{width:var(--key);height:var(--key);border:1px solid #fffb;border-radius:50%;background:#102f43da;color:var(--cream);backdrop-filter:blur(8px);touch-action:none;box-shadow:0 2px 10px #30120040}
+.walk-pad button:first-child{grid-column:2}
+.walk-pad button:nth-child(2){grid-column:1}
+.walk-pad button.held{background:var(--highlight);color:var(--deep)}
+.walk-pad button:hover{transform:none}
+.walk-hint{position:absolute;bottom:calc(5vh + 62px);left:50%;translate:-50%;pointer-events:none;color:white;font-weight:650;font-size:13px;text-shadow:0 1px 4px #000,0 1px 8px #000;white-space:nowrap}
+@media(max-width:1400px){
+ .page-links a{padding:0 9px;font-size:12px;gap:5px}
+ .page-links svg{width:16px}
+}
+@media(max-width:1040px){
+ .page-links a{padding:0 7px}
+ .page-links svg{display:none}
+ .walk-hint span{display:none}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .page-links,.museum-head .page-links{width:min(96vw,450px)}
+ .page-links a{padding:0 4px;flex:auto}
+ .walk-pad{--key:42px;bottom:max(18px,env(safe-area-inset-bottom));left:3%;gap:3px}
+ .compass{left:auto;right:3%;translate:none;bottom:max(18px,env(safe-area-inset-bottom))}
+ .compass button{font-size:11px;padding:0 6px;gap:4px;height:42px}
+ .compass button:is(:first-child,:last-child){min-width:32px}
+ .compass button svg{width:16px}
+ .walk-hint{bottom:calc(72px + env(safe-area-inset-bottom));left:auto;right:6%;translate:none;font-size:12px}
+}
+@media(max-width:370px){
+ .page-links a{font-size:11px;padding:0 3px}
+ .page-links,.museum-head .page-links{gap:1px}
+ .compass button svg{display:none}
+ #exit,#furnish{font-size:12px;padding:0 10px;gap:5px}
+}
+@media(max-height:550px) and (min-aspect-ratio:4/5){
+ .page-links,.museum-head .page-links{width:auto}
+ .page-links a{font-size:11px}
+ .walk-pad{--key:38px}
+ .walk-hint{display:none}
+}
+
+/* Centre the wordmark over the intact ger. The parts grid keeps its compact title. */
+.gallery .work-title{transition:left .38s var(--ease),width .38s var(--ease),top .38s var(--ease),transform .38s var(--ease)}
+.gallery .exhibit.assembled .work-title{
+ left:50%;transform:translateX(-50%);top:3.5%;
+ width:min(72vw,68dvh);
+}
+.gallery .exhibit.assembled .work-title #title{width:100%}
+.gallery .assembled .work-title h1 span{font-size:clamp(11px,1vw,16px);letter-spacing:.26em;margin-top:1.4dvh}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .gallery .exhibit.assembled .work-title{width:min(90vw,62dvh);top:4%}
+}
+@media(max-height:550px) and (min-aspect-ratio:4/5){
+ .gallery .exhibit.assembled .work-title{width:62dvh;top:2%}
+}
+
+@media(max-width:435px){
+ .page-links a{white-space:normal;text-align:center;line-height:1.15;flex:1 1 0;min-width:0}
+ .page-links #exhibit-link{flex-grow:1.35}
+}
+/* Leave a clear gutter between branding, routes and actions. */
+header:has(#museum){gap:24px}
+header:has(#museum)>*{flex:none}
+@media(min-width:761px) and (min-aspect-ratio:4/5){
+ header:has(#museum){top:max(10px,min(3.6vh,10.5vh - 62px),env(safe-area-inset-top))}
+ #heading{top:max(74px,10.5vh)}
+}
+@media(min-width:761px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
+ #heading{top:15vh}
+}
+@media(max-height:550px) and (min-aspect-ratio:4/5){
+ header:has(#museum){top:max(6px,env(safe-area-inset-top))}
+ #heading{top:max(58px,15vh)}
+}
+@media(max-width:1260px){
+ #learn{width:var(--size);padding:0}
+ #learn span{display:none}
+ #parts{padding-inline:12px}
+}
+@media(max-width:1090px){
+ header:has(#museum) .page-links svg{display:none}
+}
+@media(max-width:960px) and (min-height:681px){
+ #stage header:has(#museum){top:max(14px,env(safe-area-inset-top))}
+ header:has(#museum) .page-links{position:absolute;left:50%;translate:-50% 0;top:calc(100% + 14px)}
+ #heading{top:max(134px,17vh)}
+}
+@media(max-width:760px) and (min-height:551px) and (max-height:680px){
+ #stage header:has(#museum){top:max(10px,env(safe-area-inset-top))}
+ header:has(#museum) .page-links{top:calc(100% + 12px)}
+}
+@media(max-width:960px) and (max-height:680px), (max-width:460px){
+ #parts{width:var(--size);padding:0}
+ #parts span{display:none}
+ header:has(#museum){gap:12px}
+ header:has(#museum) nav{gap:8px}
+}
+@media(max-width:960px) and (max-height:680px) and (min-aspect-ratio:4/5){
+ #museum span{max-width:5em;line-height:1.05;text-align:left}
+}
+@media(max-width:760px) and (max-height:550px) and (min-aspect-ratio:4/5){
+ #museum span,.museum-head .home-link span{display:none}
+ header:has(#museum) .page-links a{padding:0 4px}
+}
+@media(max-width:640px) and (max-height:550px) and (min-aspect-ratio:4/5){
+ header:has(#museum) .page-links,.museum-head .page-links{width:calc(100vw - 232px);gap:1px}
+ .page-links a{min-width:0;white-space:normal;text-align:center;line-height:1.1;flex:1 1 0}
+}

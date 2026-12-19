@@ -50,8 +50,8 @@ function makeThumb(api,part){
  scene.remove(pivot);root.visible=true
  return png
 }
-export async function gameScene(canvas){
- const api=await studio(canvas)
+export function gameScene(renderer3D,original){
+ const api=studio(renderer3D,original)
  const {parts,root,frame,renderer,scene}=api
  const tasks=sequence(parts),thumbs={}
  renderer.setPixelRatio(1);renderer.setSize(220,120,false)
@@ -152,5 +152,5 @@ export async function gameScene(canvas){
    }
    frameID=requestAnimationFrame(step)
  }
- return {tasks,thumbs,prepare,carry,attach,resize:api.resize,dispose(){cancelAnimationFrame(frameID);renderer.dispose()}}
+ return {tasks,thumbs,prepare,carry,attach,resize:api.resize,dispose(){cancelAnimationFrame(frameID)}}
 }

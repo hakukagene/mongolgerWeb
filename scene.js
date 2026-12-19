@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {wallLacePreview} from './CordModels.js'
 import {furniture,lessons} from './tours.js'
 
 const pi=Math.PI, tau=2*pi, sin=Math.sin,cos=Math.cos
@@ -10,25 +10,21 @@ const vec=(...args)=>new T.Vector3(...args)
 
 // Use object-space cloth coordinates so the woven borders travel with their respective covers.
 export function border(mesh,roof){
- const c=document.createElement('canvas');c.width=384;c.height=192
+ // One continuous алхан хээ repeat. The spaces between upright hammers
+ // form the inverted row. The path meets at the same height at both ends.
+ const c=document.createElement('canvas');c.width=256;c.height=192
  const ctx=c.getContext('2d')
- ctx.fillStyle='#15487e';ctx.fillRect(0,0,384,192)
- ctx.fillStyle='#f5bf52'
- for(const y of [7,176])ctx.fillRect(0,y,384,9)
- ctx.strokeStyle='#ffe09a';ctx.lineWidth=15
- for(const x of [0,192]){
-   ctx.save();ctx.translate(x,0)
-   ctx.beginPath();ctx.moveTo(-4,96);ctx.lineTo(32,96);ctx.lineTo(32,44);ctx.lineTo(105,44);ctx.lineTo(105,107)
-   ctx.lineTo(67,107);ctx.lineTo(67,78);ctx.stroke()
-   ctx.translate(192,192);ctx.rotate(pi)
-   ctx.beginPath();ctx.moveTo(-4,96);ctx.lineTo(32,96);ctx.lineTo(32,44);ctx.lineTo(105,44);ctx.lineTo(105,107)
-   ctx.lineTo(67,107);ctx.lineTo(67,78);ctx.stroke()
-   ctx.restore()
- }
+ ctx.fillStyle='#092c5a';ctx.fillRect(0,0,c.width,c.height)
+ const gold=ctx.createLinearGradient(0,0,0,c.height)
+ gold.addColorStop(0,'#e9a040');gold.addColorStop(.45,'#ffe6a0');gold.addColorStop(1,'#f4b753')
+ ctx.fillStyle=ctx.strokeStyle=gold
+ for(const y of [6,178])ctx.fillRect(0,y,c.width,8)
+ ctx.lineWidth=22
+ ctx.stroke(new Path2D('M-2 153 H96 V96 H32 V39 H224 V96 H160 V153 H258'))
  const tex=new T.CanvasTexture(c)
  tex.wrapS=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  const material=mesh.material=mesh.material.clone()
- mesh.geometry.setAttribute('restPosition',mesh.geometry.attributes.position.clone())
+ if(!mesh.geometry.hasAttribute('restPosition'))mesh.geometry.setAttribute('restPosition',mesh.geometry.attributes.position.clone())
  material.customProgramCacheKey=()=>roof?'eaves':'hem'
  material.onBeforeCompile=shader=>{
    shader.uniforms.ribbon={value:tex}
@@ -36,16 +32,16 @@ export function border(mesh,roof){
    shader.fragmentShader='varying vec3 cloth; uniform sampler2D ribbon;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
      #include <map_fragment>
      float v=(cloth.y+${roof?'1.85625-1.342':'0.105-0.020'})/${roof?'0.132':'0.115'};
-     float u=atan(cloth.x,cloth.z)*6.3661977;
+     float u=atan(cloth.x,cloth.z)* (80.0 / 6.28318530718);
      vec3 embroidery=texture2D(ribbon,vec2(u,v)).rgb;
      if(v>0.0 && v<1.0) diffuseColor.rgb=embroidery * (0.67+0.62*diffuseColor.rgb);
    `)
  }
 }
-function shadow(){
+function shadow(color='32,28,10'){
  const c=document.createElement('canvas');c.width=c.height=512
  const ctx=c.getContext('2d'),g=ctx.createRadialGradient(256,256,0,256,256,256)
- for(const [t,o] of [[0,.83],[.54,.79],[.68,.76],[.74,.54],[.81,.17],[1,0]])g.addColorStop(t,'rgba(32,28,10,'+o+')')
+ for(const [t,o] of [[0,.83],[.54,.79],[.68,.76],[.74,.54],[.81,.17],[1,0]])g.addColorStop(t,'rgba('+color+','+o+')')
  ctx.fillStyle=g;ctx.fillRect(0,0,512,512)
  return new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:new T.CanvasTexture(c)}))
 }
@@ -125,9 +121,37 @@ function foldedWall(mesh){
    attr.needsUpdate=true
  }
 }
-export async function createScene(canvas,buffer,stages){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
- renderer.setClearColor(0,0)
+// The original open coils pass through the felt. In the walk-in view
+// route each tie around the actual lattice joint and back behind the wood.
+function fitWallTies(model){
+ const wall=model.getObjectByName('khana_1')
+ const height=y=>wall.position.y+(y-.7375)*wall.scale.y
+ function bind(name,points){
+   const tie=model.getObjectByName(name)
+   const path=new T.CatmullRomCurve3(points.map(p=>p.sub(tie.position)),true)
+   tie.geometry=new T.TubeGeometry(path,points.length*5,.005,8,true)
+ }
+ // The 88 roof poles define the lattice spacing. Wrap the nearest
+ // crossing at each seam twice, with a diagonal locking turn.
+ for(const [i,step] of [3.5,19.5,35.5,-35.5,-19.5].entries()){
+   const a=tau*step/88,y=height(.597)
+   const point=(x,h,r)=>vec(r*sin(a)+x*cos(a),y+h,r*cos(a)-x*sin(a))
+   const loop=h=>[point(-.024,h,2.455),point(-.022,h,2.42),point(0,h,2.415),
+     point(.022,h,2.42),point(.024,h,2.455),point(.015,h,2.478)]
+   bind('wall_lace_'+(i+1),[...loop(.016),point(-.015,0,2.477),...loop(-.016),
+     point(.029,-.019,2.437),point(.018,-.012,2.411),point(-.018,.012,2.409),point(-.029,.019,2.437)])
+ }
+ for(const side of [-1,1]){
+   const y=height(1.2995)
+   const point=(x,h,z)=>vec(side*x,y+h,z)
+   const turn=h=>[point(.50,h,2.415),point(.505,h,2.359),point(.56,h-.003,2.346),point(.61,h-.005,2.33),
+     point(.68,h,2.309),point(.704,h,2.318),point(.71,h,2.357),
+     point(.689,h,2.378),point(.58,h,2.41),point(.5,h,2.425)]
+   bind(side===1?'jamb_tie_east':'jamb_tie_west',[...turn(.015),...turn(-.015)])
+ }
+}
+
+export function createScene(renderer,root,stages){
  const scene=new T.Scene(), camera=new T.OrthographicCamera(0,1,1,0,1,18000)
  camera.position.z=9000
  const key=new T.DirectionalLight(0xffefd2,2.04)
@@ -136,14 +160,16 @@ export async function createScene(canvas,buffer,stages){
  fill.position.set(2,1,6)
  const sky=new T.HemisphereLight(0xddeeff,0xf2d6b7,1.27)
  scene.add(key,sky,fill)
- const ground=shadow(),cast=shadow(),under=shadow()
+ const hue=document.body.dataset.version==='2'?'2,10,24':undefined
+ const ground=shadow(hue),cast=shadow(hue),under=shadow()
  scene.add(ground,cast,under)
- const {scene:root}=await new GLTFLoader().parseAsync(await buffer,'')
  const parts=[]
  root.traverse(o=>{
    if(o.userData.mn)parts.push(o)
    if(!o.isMesh)return
+   if(o.parent.name.startsWith('khana_')||/^(belt_|outer_|skirt|wall_felt|roof_felt|rain_sheet|inner_liner)/.test(o.name))o.geometry=o.geometry.clone()
    const old=o.material
+   if(old.envMap)return
    // Diffuse daylight keeps the textured fabrics readable even on mobile GPUs.
    if(!old.userData.day){
      const m=new T.MeshLambertMaterial({color:old.color,map:old.map,side:old.side})
@@ -176,10 +202,34 @@ export async function createScene(canvas,buffer,stages){
    return {left:w*(1+p.x)/2,top:h*(1-p.y)/2,visible:Math.abs(p.z)<1}
  }
  let shiftX=0,shiftY=0
- function frameRoom({yaw,pitch,zoom},arrival=1,index=-1){
+ // Floor-space obstacles in metres. Leave mats traversable and use the post
+ // centres instead of their carved capitals so the side aisles stay open.
+ let obstacles
+ function walk(view,right,forward){
+   if(!obstacles){
+     obstacles=[]
+     assembled.traverse(o=>{
+       if(!/^(bed_|case_|chest_|altar$|shelf$|entry_rack$|table$|tea_table$|stool$|churn$|hearth$)/.test(o.name))return
+       const {min,max}=new T.Box3().setFromObject(o)
+       obstacles.push([min.x-.11,max.x+.11,min.z-.11,max.z+.11])
+     })
+     for(const id of ['bagana_1','bagana_2']){
+       const {x,z}=assembled.getObjectByName(id).position
+       obstacles.push([x-.15,x+.15,z-.15,z+.15])
+     }
+   }
+   const clear=(x,z)=>x*x+z*z<2.18**2&&!obstacles.some(([l,r,b,f])=>x>l&&x<r&&z>b&&z<f)
+   const c=cos(view.yaw),s=sin(view.yaw)
+   let {x=0,z=1.7}=view
+   const dx=right*c+forward*s,dz=right*s-forward*c
+   if(clear(x+dx,z))x+=dx
+   if(clear(x,z+dz))z+=dz
+   return x===view.x&&z===view.z?view:{...view,x,z}
+ }
+ function frameRoom({yaw,pitch,zoom,x=0,z=1.7},arrival=1,index=-1){
    const item=furniture[index]
    const portrait=w/h<=.8
-   const position=item?vec(...item.eye):vec(0,1.13+.08*arrival,2.22-.52*arrival)
+   const position=item?vec(...item.eye):vec(x,1.13+.08*arrival,z+.52*(1-arrival))
    const rot=item?new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(position,targets[index],vec(0,1,0))):
      new T.Quaternion().setFromEuler(new T.Euler(pitch,-yaw,0,'YXZ'))
    const fov=item?(portrait?87:55):T.MathUtils.clamp(78/Math.pow(w/h,.29),64,96)/zoom
@@ -188,7 +238,7 @@ export async function createScene(canvas,buffer,stages){
  function capture(){
    return {position:eye.position.clone(),rot:eye.quaternion.clone(),fov:eye.fov,x:shiftX,y:shiftY}
  }
- function look(to,from=to,t=1){
+ function look(to,from=to,t=1,showPins=true){
    eye.aspect=w/h
    eye.fov=lerp(from.fov,to.fov,t)
    shiftX=lerp(from.x,to.x,t);shiftY=lerp(from.y,to.y,t)
@@ -197,9 +247,41 @@ export async function createScene(canvas,buffer,stages){
    eye.position.lerpVectors(from.position,to.position,t)
    eye.quaternion.slerpQuaternions(from.rot,to.rot,t)
    renderer.render(room,eye)
-   return targets.map(p=>project(p,eye))
+   if(showPins)return targets.map(p=>project(p,eye))
  }
+ // The underside of the roof felt crosses the liner at the eaves. Lift
+ // the assembled roof by 2 mm, leaving clearance below the rain sheet.
+ assembled.getObjectByName('roof_felt').position.y+=.002
  const studyScene=new T.Scene(),studyModel=assembled.clone()
+ // Extend the old single-surface floor only when it falls short of the wall.
+ const floor=assembled.getObjectByName('floor')
+ const felt=assembled.getObjectByName('wall_felt')
+ const rim=new T.Box3().setFromObject(felt).max.x+.015
+ const radius=new T.Box3().setFromObject(floor).max.x
+ if(radius<rim){
+   floor.scale.x*=rim/radius
+   floor.scale.z*=rim/radius
+ }
+ assembled.traverse(part=>{
+   if(part!==felt&&!(part.userData.mn&&/^khana_\d+$/.test(part.name)))return
+   // Ignore the unused Folded morph target when measuring standing walls.
+   const {min,max}=new T.Box3().setFromObject(part,true)
+   // Each lattice foot is bevelled. Seat the high corner (11.2 mm
+   // above the tip) as well as the lowest point, keeping the crown fixed.
+   const foot=part===felt?min.y:min.y+.0112
+   const factor=(max.y-floor.position.y+.001)/(max.y-foot)
+   part.position.y=max.y+(part.position.y-max.y)*factor
+   part.scale.y*=factor
+ })
+ fitWallTies(assembled)
+ // Give the felt floor a soft contact shadow at the wall junction.
+ floor.material=floor.material.clone()
+ floor.material.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec2 floorXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nfloorXZ=position.xz;')
+   shader.fragmentShader='varying vec2 floorXZ;\n'+shader.fragmentShader.replace('#include <map_fragment>',
+     '#include <map_fragment>\ndiffuseColor.rgb*=1.0-0.52*smoothstep(2.24,2.43,length(floorXZ));')
+ }
  const studyGround=shadow()
  studyGround.material.opacity=.48
  studyScene.add(studyModel,sky.clone(),key.clone(),fill.clone(),studyGround)
@@ -235,10 +317,16 @@ export async function createScene(canvas,buffer,stages){
    renderer.render(studyScene,camera)
    return project(studyModel.localToWorld(vec(...topic.anchor)),camera)
  }
+ const furnitureStep=1+stages.findIndex(([,re])=>!re)
+ const rafterStep=1+stages.findIndex(([,re])=>re?.test('uni_1'))
+ const bandStep=1+stages.findIndex(([,re])=>re?.test('hoslon'))
+ const tieStep=1+stages.findIndex(([,re])=>re?.test('wall_lace_1'))
+ const wallStep=1+stages.findIndex(([,re])=>re?.test('khana_1'))
+ const separateTies=tieStep!==bandStep
  const groups=[null,...stages.map(()=>new T.Group())]
  groups.slice(1).forEach(g=>scene.add(g))
  for(const part of parts){
-   const idx=part.userData.step===12?10:1+stages.findIndex(([,re])=>re?.test(part.name))
+   const idx=part.userData.step===12?furnitureStep:1+stages.findIndex(([,re])=>re?.test(part.name))
    if(!idx)throw Error('Unmapped part '+part.name)
    groups[idx].add(part)
    part.origin=part.position.clone()
@@ -246,23 +334,35 @@ export async function createScene(canvas,buffer,stages){
    part.number=Number(part.name.split('_').pop())
    if(idx===1)part.wind=windBelt(part)
    if(idx>=3&&idx<=9)part.release=releaseCloth(part,[3,6,7,9].includes(idx))
-   if(idx===16)part.fold=part.children.map(foldedWall)
+   if(idx===wallStep)part.fold=part.children.map(foldedWall)
  }
  // Display fits are based on the oriented bounds of each detached group, in metres.
  const fit=[null,[1.94,1.44,.56,-.2],[2.9,2.48,.72,-.45],[5.25,2.9,.42,-.4],[5.2,1.9,.31,-.3],
    [5.2,3.35,.34,-.52],[5.1,2.7,.39,-.4],[5.1,2.7,.39,-.4],[5.1,3.35,.35,-.55],
-   [5,2.66,.4,-.4],[5.15,4,.74,-.38],[2.35,1.1,.17,-.13],[1.44,1.27,.93,-.5],
-   [1.55,2.45,.13,-.59],[1.44,1.61,.13,-.32],[5.1,2.5,.4,-.3],[2.62,2.15,.19,-.38]]
+   [5,2.66,.4,-.4],null,null,[1.44,1.27,.93,-.5],
+   [1.55,2.45,.13,-.59],[1.44,1.61,.13,-.32]]
+ fit[bandStep]=[5.1,2.5,.4,-.3]
+ if(separateTies)fit[tieStep]=[2.92,1.55,0,0]
+ fit[wallStep]=[2.62,2.15,.19,-.38]
+ fit[furnitureStep]=[5.15,4,.74,-.38]
+ fit[rafterStep]=[2.35,1.1,.17,-.13]
  groups.slice(1).forEach((g,i)=>{
    const bounds=new T.Box3().setFromObject(g)
    g.pivot=bounds.getCenter(vec())
    if(i+1===1)g.pivot.set(0,.755,0)
    if(i+1===2)g.pivot.set(0,1.97,-.15)
    if(i+1===12)g.pivot.set(0,2.485,0)
-   if(i+1===15)g.pivot.set(0,1.22,0)
-   if(i+1===16)g.pivot.set(0,.95,0)
+   if(i+1===bandStep&&!separateTies)g.pivot.set(0,1.22,0)
+   if(i+1===tieStep&&separateTies)g.pivot.set(0,.64,0)
+   if(i+1===wallStep)g.pivot.set(0,.95,0)
  })
- const bundle=groups[16].clone()
+ // Keep a single enlarged example for inspection once all five ties gather.
+ const knot=separateTies?wallLacePreview():null
+ if(knot){
+   knot.position.copy(groups[tieStep].pivot)
+   groups[tieStep].add(knot)
+ }
+ const bundle=groups[wallStep].clone()
  scene.add(bundle)
  let w,h
  function resize(width,height){
@@ -280,7 +380,7 @@ export async function createScene(canvas,buffer,stages){
    const yaw=-.296-.106*into+.11*sin(progress*.73)
    const centerY=h*lerp(small?.556:.559,small?.385:.557,into)
    const baseY=centerY+unit*1.075
-   const fade=ease((progress-15)/.92)
+   const fade=ease((progress-(wallStep-1))/.92)
    ground.position.set(x,h-baseY,-1600)
    ground.scale.set(width*1.38,width*(sin(tilt)*1.27+.061),1)
    ground.material.opacity=.96-.30*ease((progress-8)/3)-.66*fade
@@ -296,7 +396,7 @@ export async function createScene(canvas,buffer,stages){
      const g=groups[i],current=i===index
      // Keep the opaque skins from spending draw calls on the furniture and rafters underneath.
      const leaving=i===index-1 && outgoing>0
-     g.visible=leaving||i>=index && !(index<7&&[10,11,13].includes(i)) && !(index<4&&[8,15,16].includes(i))
+     g.visible=leaving||i>=index && !(index<7&&[10,11,13].includes(i)) && !(index<4&&[8,bandStep,tieStep,wallStep].includes(i))
      if(!g.visible)continue
      const a=leaving?1:current?f:0, move=leaving?1:current?toPanel:0, lift=sin(pi*ease(a))
      const [fw,fh,rx,ry]=fit[i]
@@ -307,10 +407,10 @@ export async function createScene(canvas,buffer,stages){
      const start=pivot.clone().applyEuler(new T.Euler(tilt,yaw,0)).multiplyScalar(unit).add(vec(x,h-baseY,0))
      const dest=vec(box.x,h-box.y,1100)
      const mid=start.lerp(dest,move)
-     const rise=[3,6,7,9].includes(i)?1.13:i===1?.26:i===16?.12:.59
+     const rise=[3,6,7,9].includes(i)?1.13:i===1?.26:i===wallStep?.12:.59
      mid.y+=lift*unit*rise
      mid.z+=lift*unit*1.4
-     if(i===1||i===4||i===5||i===8||i===15)mid.x+=lift*unit*.39
+     if(i===1||i===4||i===5||i===8||i===bandStep)mid.x+=lift*unit*.39
      g.position.copy(mid.sub(pivot.clone().applyEuler(g.rotation).multiplyScalar(scale)))
      for(const part of g.children){
        const n=part.number
@@ -330,18 +430,30 @@ export async function createScene(canvas,buffer,stages){
          part.position.z+=k*(n<=2?-.66:.32)
          part.scale.z=1-k*(n<=2?.48:.55)
        }
-       if(i===15 && part.name.startsWith('wall_lace')){
+       if(i===bandStep&&separateTies)part.scale.y=1+1.4*move
+       if(i===tieStep&&separateTies){
+         const gather=ease((a-.18)/.62)
+         if(part===knot){
+           part.scale.setScalar(ease((a-.55)/.4))
+           part.visible=a>.55
+         }else{
+           part.position.copy(part.origin).lerp(pivot,gather)
+           part.position.y+=.48*sin(pi*ease(a/.8))
+           part.scale.setScalar(1-ease((a-.53)/.25))
+           part.visible=a<.78
+         }
+       }else if(i===tieStep&&part.name.startsWith('wall_lace')){
          const k=ease(a/.75)
          part.position.copy(part.origin)
          part.position.y+=.60*k
          part.position.x*=1-.11*k
          part.position.z*=1-.11*k
        }
-       if(i===10){
+       if(i===furnitureStep){
          const wave=sin(pi*ease((a-(part.origin.z+2.5)*.065)/.67))
          part.position.copy(part.origin);part.position.y+=wave*.58
        }
-       if(i===11){
+       if(i===rafterStep){
          const q=ease((a-.53*(n-1)/87)/.47)
          if(!part.packedQ)part.packedQ=new T.Quaternion().setFromEuler(new T.Euler(1.066,-.036,-1.32+.004*(n%11),'ZXY'))
          part.quaternion.slerpQuaternions(part.initialQ,part.packedQ,q)
@@ -349,7 +461,7 @@ export async function createScene(canvas,buffer,stages){
          part.position.y+=sin(pi*q)*.55
        }
        if(i===12 && part.name==='chagtaga')part.visible=a<.55
-       if(i===16){
+       if(i===wallStep){
          const q=ease((a-.078*(n-1))/.60)
          for(const fold of part.fold)fold(q)
          part.position.copy(part.origin).lerp(vec((n-3)*.11,.947,(n-3)*.122),q)
@@ -358,7 +470,7 @@ export async function createScene(canvas,buffer,stages){
      }
    }
    // Keep a folded stack on the grass when the last lattice section has closed.
-   const finish=ease((progress-15.54)/.46)
+   const finish=ease((progress-wallStep+.46)/.46)
    bundle.visible=finish>0
    if(finish>0){
      bundle.scale.setScalar(unit*(.77+.37*finish))
@@ -381,5 +493,5 @@ export async function createScene(canvas,buffer,stages){
      return {left:center.x,top:h-center.y,width:unit*.97,height:unit*1.39}
    }
  }
- return {draw,resize,look,frameRoom,capture,study}
+ return {draw,resize,look,frameRoom,capture,study,walk}
 }

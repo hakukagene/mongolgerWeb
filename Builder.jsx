@@ -1,3 +1,6 @@
+import {Link} from 'react-router-dom'
+import {mountView} from './runtime.js'
+import {Sources} from './Sources.jsx'
 import {useRef,useState,useEffect,useLayoutEffect} from 'react'
 import {gameScene,lessons} from './assembly-engine.js'
 import {MuseumHeader,Help} from './MuseumNav.jsx'
@@ -34,7 +37,7 @@ export function Builder(){
    if(sound&&!audio.current)audio.current=new AudioContext()
  }
  useEffect(()=>{
-   gameScene(canvas.current).then(data=>{api.current=data;loaded(true)}).catch(e=>{console.error(e);fail(true)})
+   mountView(canvas.current,'assembly',gameScene).then(data=>{if(!data||!canvas.current)return;api.current=data;loaded(true)}).catch(e=>{console.error(e);fail(true)})
    const timer=setInterval(()=>{if(start.current!==null)time(performance.now()-start.current)},250)
    return ()=>{api.current?.dispose();clearInterval(timer);audio.current?.close()}
  },[])
@@ -136,13 +139,14 @@ export function Builder(){
     <p>«5 хана дэлгэх» болон «88 унь өлгөх» товчийг тус бүр нэг удаа дарна. Ханын боолт, оосрууд автоматаар бэхлэгдэнэ.</p></Help>
    </MuseumHeader>
    <main className="playfield">
-    <canvas ref={canvas} id="build-canvas" aria-label="Гэр угсрах талбай"/>
+    <div role="img" ref={canvas} id="build-canvas" aria-label="Гэр угсрах талбай"/>
     {!ready&&<div className="work-load">{error?'WebGL 2 дэмждэг хөтчөөр нээнэ үү.':'Гэрийн модоо бэлдэж байна…'}</div>}
     {task&&<>
       <section className="instruction">
-        <small>Алхам {String(task.index+1).padStart(2,'0')} / {lessons.length}</small>
+        <div className="meta-row"><small>Алхам {String(task.index+1).padStart(2,'0')} / {lessons.length}</small><Sources topic={4} model/></div>
         <h1>{task.title}</h1>
-        <p>{task.hint}</p>
+        <p className="wide-hint">{task.hint}</p>
+        <details className="step-hint" key={task.key}><summary>Заавар</summary><p>{task.hint}</p></details>
         {grouped?<b>{moving?(task.key==='khana'?'Ханаа дэлгэж байна…':'Униа өлгөж байна…'):'Нэг удаа дараарай'}</b>:task.count>1&&<b>{task.label} {task.num} / {task.count}</b>}
       </section>
       <div className="scoreboard">
@@ -163,7 +167,7 @@ export function Builder(){
       <img id="wrong-piece" hidden alt=""/>
     </>}
    </main>
-   <footer className="work-bar"><a href="ger.html">← Нүүр</a>
+   <footer className="work-bar"><Link to="/">← Нүүр</Link>
     <span className="game-instruction">{done?'Гэр бэлэн боллоо':grouped?(moving?'Байрлуулж байна…':'«'+action+'» товчийг дараарай'):selected?'Гэрэлтсэн дугуй дээр тавиарай':'Эд ангиа сонгоод чирж тавина уу'}</span>
     <div className="build-progress"><progress max={total||1} value={index}/>{index} / {total}</div>
    </footer>
@@ -173,7 +177,7 @@ export function Builder(){
     {done?<><p>Таван ханаа дэлгэж, 88 униа өлгөж, гурван бүслүүрээ татлаа.</p>
      <dl><div><dt>Оноо</dt><dd>{score} / {total*10}</dd></div><div><dt>Хугацаа</dt><dd>{clock(elapsed)}</dd></div><div><dt>Алдаа</dt><dd>{wrong}</dd></div></dl></>:<p>Одоогийн оноо, явц шинээр эхэлнэ.</p>}
     <button className="primary" onClick={reset}>Дахин эхлэх</button>
-    {done?<a href="ger.html">Нүүр хуудас руу буцах</a>:<button onClick={()=>ask(false)}>Үргэлжлүүлэх</button>}
+    {done?<Link to="/">Нүүр хуудас руу буцах</Link>:<button onClick={()=>ask(false)}>Үргэлжлүүлэх</button>}
    </dialog>}
  </div>
 }

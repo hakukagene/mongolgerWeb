@@ -10,7 +10,7 @@ export const stages=[
  ['Дээврийн эсгий',/^roof_felt$/,explanation('roof_felt')],
  ['Туурга',/^wall_felt$/,explanation('wall_felt')],
  ['Дотуур бүрээс',/^inner_liner$/,explanation('inner_liner')],
- ['Тавилга, эдлэл',null,'Хойморт бурхны ширээ, хоёр талаар нь авдар, шүүгээ байрлана. Хана дагуу ор засаж, голд нь тулгаа тавина.'],
+ ['Тавилга, эдлэл',null,'Хойморт бурхны ширээ, хоёр талаар нь авдар, шүүгээ байрлана. Хана дагуу ор засаж, голд нь гал голомтоо байрлуулна.'],
  ['Унь',/^uni_/,explanation('uni')],
  ['Тооно',/^(toono|chagtaga)$/,explanation('toono')],
  ['Багана',/^bagana_/,explanation('bagana')],
@@ -42,6 +42,7 @@ export function drawTitle(img){
 
 let audio,mix,playing=false
 export async function setSound(enabled){
+ if(!enabled&&!audio)return
  if(!audio){
    audio=new AudioContext()
    mix=audio.createGain();mix.gain.value=0;mix.connect(audio.destination)
@@ -90,5 +91,5 @@ export async function modelData(){
    for(let j=0;j<part.length;j++)buffer[i*.75+j]=part.charCodeAt(j)
  }
  tag.remove()
- return buffer.buffer
+ return new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }

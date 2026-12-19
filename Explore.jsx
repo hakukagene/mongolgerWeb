@@ -1,3 +1,5 @@
+import {WalkPad} from './WalkPad.jsx'
+import {Sources} from './Sources.jsx'
 import {useState,useLayoutEffect,useEffect,useRef} from 'react'
 import {clamp,ease,still} from './navigation.js'
 import {topics} from './reference/content.js'
@@ -22,14 +24,14 @@ function StepButtons({index,items,choose}){
   <button aria-label="Дараах" onClick={()=>choose((index+1)%items.length)}>→</button>
  </div>
 }
-export function Interior({model,leave,viewport}){
+export function Interior({model,leave,viewport,walk}){
  const drag=useRef(null),previous=useRef(null)
  const [view,update]=useState(front)
  const [selected,choose]=useState(-1)
  const [pins,setPins]=useState([])
  const [menu,list]=useState(false)
  const current=furniture[selected]
- const shift=(x=0,y=0,z=0)=>update(v=>({yaw:v.yaw+x,pitch:clamp(v.pitch+y,-1.48,1.48),zoom:clamp(v.zoom+z,.89,1.85)}))
+ const shift=(x=0,y=0,z=0)=>update(v=>({...v,yaw:v.yaw+x,pitch:clamp(v.pitch+y,-1.48,1.48),zoom:clamp(v.zoom+z,.89,1.85)}))
  const select=i=>{choose(i);list(false)}
  useLayoutEffect(()=>{model.resize(viewport.w,viewport.h)},[model,viewport])
  useLayoutEffect(()=>{
@@ -38,8 +40,9 @@ export function Interior({model,leave,viewport}){
    const duration=previous.current!==selected?780:0
    previous.current=selected
    return animate(duration,t=>{
-     const coords=model.look(to,from,t)
-     if(current||t<1)return
+     const showPins=!walk&&!current&&t===1
+     const coords=model.look(to,from,t,showPins)
+     if(!showPins)return
      const shown=[]
      const {w,h}=viewport
      for(const [i,pt] of coords.entries()){
@@ -52,8 +55,9 @@ export function Interior({model,leave,viewport}){
  },[model,viewport,view,selected])
  useEffect(()=>{
    const key=e=>{
+     if(document.querySelector('dialog[open]'))return
      if(e.key==='Escape'){menu?list(false):current?select(-1):leave();return}
-     if(menu)return
+     if(menu||(walk&&!current))return
      const d={ArrowLeft:[-.13],ArrowRight:[.13],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key]
      if(d){
        e.preventDefault()
@@ -80,6 +84,7 @@ export function Interior({model,leave,viewport}){
        drag.current={x:e.clientX,y:e.clientY}
      }}
      onWheel={e=>{if(!current)shift(0,0,-e.deltaY*.001)}}/>
+   {!walk&&<>
    {!menu&&!current&&pins.map(({i,left,top})=>
      <button key={i} className="hotspot" aria-label={furniture[i].title} style={{left,top}} onClick={()=>{setPins([]);select(i)}}>
        <span>+</span><em>{furniture[i].title}</em>
@@ -93,16 +98,18 @@ export function Interior({model,leave,viewport}){
      {furniture.map(({title,id},i)=><button key={id} aria-current={i===selected} onClick={()=>select(i)}>{title}<span>→</span></button>)}
    </div>}
    {current&&!menu&&<section className="focus-info" key={selected} aria-live="polite">
-     <small>{current.place}</small><h2>{current.title}</h2>
+     <div className="meta-row"><small>{current.place}</small><Sources topic={10} model/></div><h2>{current.title}</h2>
      <p>{current.body}</p>
      <div className="row"><button className="return-room" onClick={()=>select(-1)}>↩ Буцах</button>
       <StepButtons index={selected} items={furniture} choose={select}/>
      </div>
    </section>}
+   </>}
+   {walk&&<WalkPad model={model} update={update}/>}
    {!current&&!menu&&<div className="compass">
     <button aria-label="Зүүн тийш эргэх" onClick={()=>shift(-Math.PI/6)}>‹</button>
     <button title="Анхны байрлалд очих" onClick={()=>update(front)}>
-      <svg viewBox="0 0 24 24"><path d="M3 12a9 4 0 1 1 10 4m2-3-3 3 3 3M4 14l-1-2-2 2"/></svg>Чирж тойруулан үзэх
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 4 0 1 1 10 4m2-3-3 3 3 3M4 14l-1-2-2 2"/></svg>{walk?'Эхний байрлал':'Чирж тойруулан үзэх'}
     </button>
     <button aria-label="Баруун тийш эргэх" onClick={()=>shift(Math.PI/6)}>›</button>
    </div>}
@@ -127,6 +134,7 @@ export function Study({model,chapter,viewport,back,home}){
  },[chapter,viewport,index])
  useEffect(()=>{
    function key(e){
+     if(document.querySelector('dialog[open]'))return
      if(e.key==='Escape')back()
      if(e.key==='ArrowRight')choose((index+1)%list.length)
      if(e.key==='ArrowLeft')choose((index+list.length-1)%list.length)
@@ -139,7 +147,7 @@ export function Study({model,chapter,viewport,back,home}){
    <div className="study-frame" ref={frame}/>
    {pin&&<div className="callout" style={{left:pin.left,top:pin.top}}><span>{topic.label}</span></div>}
    <section className="lesson">
-     <small>0{chapter}  /  {topics[chapter-1][0]}</small>
+     <div className="meta-row"><small>0{chapter}  /  {topics[chapter-1][0]}</small><Sources topic={chapter}/></div>
      <div key={index} aria-live="polite"><h2>{topic.title}</h2><p>{topic.body}</p></div>
      <div className="topic-tabs">{list.map(({label},i)=><button key={label} aria-pressed={index===i} onClick={()=>choose(i)}>{label}</button>)}</div>
      <StepButtons index={index} items={list} choose={choose}/>

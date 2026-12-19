@@ -1,13 +1,11 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import {stages} from './main.js'
 
 export const still=matchMedia('(prefers-reduced-motion:reduce)')
 export const clamp=(n,min=0,max=1)=>Math.min(max,Math.max(min,n))
 export const ease=n=>{n=clamp(n);return n*n*(3-2*n)}
-const N=stages.length
 const size=()=>({w:document.getElementById('stage').clientWidth,h:document.getElementById('stage').clientHeight,small:matchMedia('(max-aspect-ratio:4/5)').matches})
 
-export function useTimeline(locked){
+export function useTimeline(locked,N){
  const [viewport,setViewport]=useState(size)
  const [p,setProgress]=useState(0)
  const actions=useRef({})
@@ -65,7 +63,7 @@ export function useTimeline(locked){
      },210)
    }
    function key(e){
-     if(paused.current||e.altKey||e.ctrlKey||e.metaKey)return
+     if(paused.current||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return
      if(e.key===' '&&e.target.tagName==='BUTTON')return
      const dir={ArrowDown:1,ArrowUp:-1,ArrowLeft:-1,ArrowRight:1,PageDown:1,PageUp:-1,' ':e.shiftKey?-1:1}[e.key]
      if(dir||['Home','End'].includes(e.key)){
@@ -86,6 +84,6 @@ export function useTimeline(locked){
      cancelAnimationFrame(frame);clearTimeout(snapTimer)
      removeEventListener('resize',measure);removeEventListener('scroll',scroll);removeEventListener('keydown',key)
    }
- },[])
+ },[N])
  return {p,viewport,actions}
 }

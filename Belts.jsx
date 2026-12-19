@@ -1,3 +1,4 @@
+import {Sources} from './Sources.jsx'
 import {useState} from 'react'
 
 // Measured in the assembled GLB, in metres. Radius is the centre of the braid.
@@ -39,6 +40,6 @@ export function BeltDiagram(){
      <text x="391" y={Math.min(184,194-heights[index]*.72)} stroke="none" fill="#8a3918" textAnchor="middle" fontSize="17" fontWeight="800">{heights[index]} см</text>
    </svg>
    <div className="levels">{labels.map((name,i)=><button key={name} aria-pressed={index===i} onClick={()=>select(i)}>{name}<b>{heights[i]} см</b></button>)}</div>
-   <p className="note">Эдгээр нь таван ханатай энэ 3D загварын ойролцоо хэмжээс. Нэг ороолтын {arc.toFixed(1)} м уртад зангилаа хийхэд үлдээх үзүүрүүдийг тооцоогүй.</p>
+   <p className="note">Эдгээр нь таван ханатай энэ 3D загварын ойролцоо хэмжээс. Нэг ороолтын {arc.toFixed(1)} м уртад зангилаа хийхэд үлдээх үзүүрүүдийг тооцоогүй.</p><Sources topic={3} inline/>
  </div>
 }

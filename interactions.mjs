@@ -68,7 +68,7 @@ try{
  await page.keyboard.press('End')
  await page.getByRole('link',{name:'Гэрээ бариарай'}).click()
  await page.waitForSelector('#drop')
- assert.ok(page.url().endsWith('/assembly.html'))
+ assert.ok(page.url().endsWith('#/assembly'))
  await page.locator('[data-piece=khana]').click()
  await page.waitForFunction(()=>document.querySelector('.build-progress').textContent.startsWith('5 /'))
  assert.deepEqual(errors,[])
